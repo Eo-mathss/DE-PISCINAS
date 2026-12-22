@@ -167,6 +167,8 @@ export class Piscina3D {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     this.dpr = Math.min(devicePixelRatio || 1, 1.75);
     this.renderer.setPixelRatio(this.dpr);
+    // Conferir cada shader obriga o navegador a parar e esperar a placa de vídeo. Ligue ao mexer nos shaders.
+    this.renderer.debug.checkShaderErrors = false;
     this.renderer.localClippingEnabled = true;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -181,8 +183,10 @@ export class Piscina3D {
     };
     this._montar();
     this._arrastar();
-    this._aquecer();
     this._aplicar();
+    this.aquecendo = true;
+    /** Resolve quando a maquete pode animar sem engasgar. */
+    this.pronta = this._aquecer();
 
     new ResizeObserver(() => this._medir()).observe(caixa);
     this._medir();
@@ -191,6 +195,8 @@ export class Piscina3D {
       this._ligar();
     }, { rootMargin: '80px' }).observe(caixa);
     document.addEventListener('visibilitychange', () => this._ligar());
+    // Celular pode derrubar o WebGL em segundo plano; ao voltar, refaz sombras e desenho.
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => { this._aplicar(); this._ligar(); });
   }
 
   // ---------- montagem da cena ----------
@@ -540,14 +546,22 @@ export class Piscina3D {
     }
   }
 
-  // Desenha cada etapa uma vez antes de mostrar: compila os shaders agora, e não no meio da animação.
-  _aquecer() {
-    const inicial = this.estado;
-    this._posicionar();
-    for (const e of [...ETAPAS, { ...ETAPAS[1], concreto: 0.3 }]) {
-      this.estado = { ...e }; this._aplicar(); this.renderer.render(this.cena, this.camera);
+  // Desenha cada etapa uma vez antes de animar: compila os shaders agora, e não no meio da
+  // animação. Um pedaço por quadro, para a página continuar respondendo.
+  async _aquecer() {
+    const vez = (e) => new Promise((ok) => requestAnimationFrame(() => {
+      const atual = this.estado;
+      this.estado = { ...e }; this._aplicar(); this._posicionar(); this.renderer.render(this.cena, this.camera);
+      this.estado = atual; this._aplicar(); this.renderer.render(this.cena, this.camera);
+      setTimeout(ok);
+    }));
+    // Vai ligando as partes aos poucos, cada uma com seus materiais.
+    const acumulado = { ...ESTADO_BASE };
+    for (const parte of [{}, { escavar: 1, ferro: 1 }, { concreto: 0.3 }, { concreto: 1, tubos: 1 }, { revestir: 1, deck: 1 }, { agua: 1 }, { moveis: 1, cotas: 1 }]) {
+      await vez(Object.assign(acumulado, parte));
     }
-    this.estado = inicial;
+    this.aquecendo = false;
+    this._ligar();
   }
 
   // ---------- estado ----------
@@ -631,6 +645,9 @@ export class Piscina3D {
     this._ligar();
   }
 
+  /** Gira um passo para o lado: -1 esquerda, 1 direita. */
+  girar(lado) { this.tocou = true; this.azAlvo = limitar(this.azAlvo + lado * 0.35, -1.05, 1.05); this._ligar(); }
+
   // ---------- câmera ----------
   _medir() {
     const w = this.caixa.clientWidth, h = this.caixa.clientHeight;
@@ -672,7 +689,7 @@ export class Piscina3D {
 
   // ---------- laço de desenho ----------
   _ligar() {
-    if (this.quadro) return;
+    if (this.quadro || this.aquecendo) return;
     this.ultimo = 0;
     this.quadro = requestAnimationFrame((t) => this._quadro(t));
   }

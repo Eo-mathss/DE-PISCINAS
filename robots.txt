@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.demaispiscinas.com.br/sitemap.xml
