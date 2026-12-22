@@ -178,6 +178,7 @@ export class Piscina3D {
     };
     this._montar();
     this._arrastar();
+    this._aquecer();
     this._aplicar();
 
     new ResizeObserver(() => this._medir()).observe(caixa);
@@ -216,7 +217,8 @@ export class Piscina3D {
 
     // Terreno
     const tt = texTerra(); tt.repeat.set(1 / 5, 1 / 2.5);
-    const terra = std({ map: tt, roughness: 1 });
+    // polygonOffset: onde terra e concreto se encostam, o concreto sempre ganha (sem piscar).
+    const terra = std({ map: tt, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
     this._add(perfil([[-6, 0], [-6, -2.5], [6, -2.5], [6, 0], ...[...CONTORNO].reverse()], -1.9, FRENTE), terra);
     this._add(perfil(ret(-6, -2.5, 6, 0), -4.2, -1.9), terra);
     const tampao = (x0, x1, y0) => {
@@ -235,10 +237,23 @@ export class Piscina3D {
 
     // Estrutura
     this.cConcreto = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-    const concreto = std({ color: '#b9bdbb', clippingPlanes: [this.cConcreto], side: THREE.DoubleSide });
+    const concreto = std({ color: '#b9bdbb', clippingPlanes: [this.cConcreto], clipShadows: true });
     this.estrutura = new THREE.Group(); this.cena.add(this.estrutura);
     this._add(perfil([...CONTORNO, ...VAO], FUNDO, FRENTE - 0.005), concreto, this.estrutura);
     this._add(perfil(CONTORNO, -1.9, FUNDO), concreto, this.estrutura);
+    // O corte deixa a parede oca; estas tampas fecham o topo na altura em que o concreto está.
+    // Cada uma: x0, x1, z0, z1 e a faixa de altura em que existe concreto ali.
+    const matTampa = std({ color: '#b9bdbb' });
+    this.tampas = [
+      [-2.25, 3.65, FUNDO, FRENTE, -1.55, PISO], [3.5, 3.65, FUNDO, FRENTE, PISO, 0], [-2.25, -2.1, FUNDO, FRENTE, PISO, -0.55],
+      [-3.65, -2.1, FUNDO, FRENTE, -0.55, -0.4], [-3.65, -3.5, FUNDO, FRENTE, -0.4, 0],
+      [-2.25, 3.65, -1.9, FUNDO, -1.55, -0.55], [-3.65, 3.65, -1.9, FUNDO, -0.55, 0],
+    ].map(([x0, x1, z0, z1, de, ate]) => {
+      const m = this._add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), matTampa, this.estrutura);
+      m.castShadow = false; m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2 - 0.005);
+      m.userData = { de, ate };
+      return m;
+    });
 
     this.ferros = new THREE.Group(); this.cena.add(this.ferros);
     const barras = [];
@@ -514,6 +529,16 @@ export class Piscina3D {
     }
   }
 
+  // Desenha cada etapa uma vez antes de mostrar: compila os shaders agora, e não no meio da animação.
+  _aquecer() {
+    const inicial = this.estado;
+    this._posicionar();
+    for (const e of [...ETAPAS, { ...ETAPAS[1], concreto: 0.3 }]) {
+      this.estado = { ...e }; this._aplicar(); this.renderer.render(this.cena, this.camera);
+    }
+    this.estado = inicial;
+  }
+
   // ---------- estado ----------
   _aplicar() {
     const s = this.estado;
@@ -521,7 +546,9 @@ export class Piscina3D {
     this.gramaVao.visible = s.escavar < 0.02;
     this.ferros.visible = s.ferro > 0.01 && s.concreto < 0.99; this.ferros.scale.y = Math.max(s.ferro, 0.001);
     this.ferros.position.y = PISO * (1 - s.ferro);
-    this.estrutura.visible = s.concreto > 0.005; this.cConcreto.constant = -1.56 + 1.57 * s.concreto;
+    this.estrutura.visible = s.concreto > 0.005; 
+    const topo = -1.56 + 1.57 * s.concreto; this.cConcreto.constant = topo;
+    this.tampas.forEach((t) => { t.position.y = topo; t.visible = topo > t.userData.de && topo <= t.userData.ate; });
 
     const { pastilha, vinil, antigo } = this.revest;
     const x = -3.6 + 7.2 * (s.antigo > 0.5 ? s.corte : s.revestir);
