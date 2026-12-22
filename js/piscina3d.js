@@ -9,10 +9,10 @@ const NIVEL_CHEIO = -0.13, PISO = -1.4;
 
 export const ESTADO_BASE = {
   escavar: 0, ferro: 0, concreto: 0, tubos: 0, revestir: 0, deck: 0, agua: 0, moveis: 0,
-  vinil: 0, descerVinil: 1, antigo: 0, corte: 1, vazamento: 0, noite: 0, aquecer: 0,
+  vinil: 0, descerVinil: 1, antigo: 0, corte: 1, vazamento: 0, noite: 0, aquecer: 0, cotas: 0,
 };
 const PRONTA = {
-  ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 1, tubos: 1, revestir: 1, deck: 1, agua: 1, moveis: 1,
+  ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 1, tubos: 1, revestir: 1, deck: 1, agua: 1, moveis: 1, cotas: 1,
 };
 
 export const ETAPAS = [
@@ -27,15 +27,15 @@ export const SERVICOS = {
   alvenaria: PRONTA,
   vinil: { ...PRONTA, vinil: 1 },
   reforma: { ...PRONTA, vinil: 1, antigo: 1, corte: 0.5, agua: 0 },
-  vazamento: { ...PRONTA, agua: 0.62, vazamento: 1 },
-  equipamentos: { ...PRONTA, noite: 1, aquecer: 1 },
+  vazamento: { ...PRONTA, agua: 0.62, vazamento: 1, cotas: 0 },
+  equipamentos: { ...PRONTA, noite: 1, aquecer: 1, cotas: 0 },
 };
 
 // Atraso e duração de cada parte, em segundos: o ferro vem antes do concreto etc.
 const TEMPO = {
   escavar: [0, 1.1], ferro: [0, 0.6], concreto: [0.5, 1.1], tubos: [0, 0.9], revestir: [0, 1.2],
   deck: [0.3, 1.1], agua: [0.1, 1.5], moveis: [0.7, 0.7], descerVinil: [0, 1.2], noite: [0, 0.9],
-  corte: [0, 0.9], vazamento: [0.4, 0.5], aquecer: [0.2, 0.6],
+  corte: [0, 0.9], vazamento: [0.4, 0.5], aquecer: [0.2, 0.6], cotas: [1.2, 0.6],
 };
 
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -57,7 +57,7 @@ function textura(w, h, desenhar) {
 }
 
 const texTerra = () => textura(512, 256, (g, r, w, h) => {
-  [['#7d3a22', 0, 0.16], ['#a14e2c', 0.16, 0.5], ['#b5613a', 0.5, 0.78], ['#98573a', 0.78, 1]].forEach(([cor, a, b]) => {
+  [['#6b4335', 0, 0.16], ['#8d5b45', 0.16, 0.5], ['#a0705a', 0.5, 0.78], ['#8a6a59', 0.78, 1]].forEach(([cor, a, b]) => {
     g.fillStyle = cor; g.fillRect(0, a * h, w, (b - a) * h + 1);
   });
   for (let i = 0; i < 1500; i++) {
@@ -110,9 +110,9 @@ const texAntiga = () => textura(512, 512, (g, r, w) => {
 });
 
 const texPedra = () => textura(256, 256, (g, r, w) => {
-  g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, w, w);
+  g.fillStyle = '#bdbbb5'; g.fillRect(0, 0, w, w);
   for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
-    g.fillStyle = ['#eae5da', '#e3ddd0', '#eeeae1', '#e6e0d4'][y * 2 + x];
+    g.fillStyle = ['#dedcd6', '#d8d6cf', '#e2e0da', '#dad8d2'][y * 2 + x];
     g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
   }
   for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(120,105,80,.12)'; g.fillRect(r() * w, r() * w, 2, 2); }
@@ -226,7 +226,7 @@ export class Piscina3D {
     };
     this.tampoes = [tampao(-2.25, 3.65, -1.55), tampao(-3.65, -2.25, -0.55)];
 
-    const grama = std({ color: '#6fa544', roughness: 1 });
+    const grama = std({ color: '#7d9668', roughness: 1 });
     const placa = (x0, x1, z0, z1, h, mat) => this._add(perfil(ret(x0, 0, x1, h), z0, z1), mat);
     placa(-6, -3.65, -1.9, FRENTE, 0.07, grama);
     placa(3.65, 6, -1.9, FRENTE, 0.07, grama);
@@ -310,6 +310,7 @@ export class Piscina3D {
     this._agua();
     this._hidraulica(std, caixa, cil);
     this._moveis(std, caixa, cil);
+    this._cotas();
 
     // Bomba de calor
     this.calor = new THREE.Group(); this.calor.position.set(5.3, 0.07, -1.5); this.cena.add(this.calor);
@@ -423,7 +424,7 @@ export class Piscina3D {
     // Filtro e motobomba
     this.casa = new THREE.Group(); this.casa.position.set(5.4, 0.07, 0.75); this.cena.add(this.casa);
     this._add(caixa(1.05, 0.08, 1.7), std({ color: '#c3c7c6' }), this.casa).position.y = 0.04;
-    const azul = std({ color: '#0b5d7a', roughness: 0.4 });
+    const azul = std({ color: '#3b4a50', roughness: 0.4 });
     this._add(cil(0.33, 0.33, 0.5, 26), azul, this.casa).position.set(0, 0.43, -0.4);
     const topo = this._add(new THREE.SphereGeometry(0.33, 26, 12, 0, 7, 0, Math.PI / 2), azul, this.casa); topo.position.set(0, 0.68, -0.4);
     this._add(cil(0.1, 0.1, 0.16, 14), std({ color: '#ff6a3d' }), this.casa).position.set(0, 1.06, -0.4);
@@ -445,6 +446,33 @@ export class Piscina3D {
     });
   }
 
+  // Medidas de exemplo, como em desenho técnico.
+  _cotas() {
+    this.cotas = new THREE.Group(); this.cena.add(this.cotas);
+    this.matCota = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false });
+    const z = FRENTE + 0.02;
+    const traco = (x0, y0, x1, y1, e = 0.018) => {
+      const m = this._add(new THREE.BoxGeometry(Math.abs(x1 - x0) + e, Math.abs(y1 - y0) + e, 0.004), this.matCota, this.cotas, false);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.renderOrder = 5;
+    };
+    const texto = (t, x, y) => {
+      const map = textura(320, 112, (g, r, w, h) => {
+        g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(4, 8, w - 8, h - 16, 48); g.fill();
+        g.fillStyle = '#06303c'; g.font = '700 60px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(t, w / 2, h / 2 + 4);
+      });
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false }));
+      s.scale.set(1.12, 0.392, 1); s.position.set(x, y, z); s.renderOrder = 6; this.cotas.add(s);
+    };
+    traco(-3.5, -2.85, 3.5, -2.85);
+    for (const x of [-3.5, 3.5]) traco(x, -2.98, x, -2.6);
+    texto('7,00 m', 0, -2.85);
+    traco(2.55, -0.02, 2.55, PISO); traco(2.43, -0.02, 2.67, -0.02); traco(2.43, PISO, 2.67, PISO);
+    texto('1,40 m', 2.55, -0.72);
+    traco(-2.95, -0.02, -2.95, -0.4); traco(-3.05, -0.02, -2.85, -0.02); traco(-3.05, -0.4, -2.85, -0.4);
+    texto('0,40 m', -2.95, 0.28);
+  }
+
   _moveis(std, caixa, cil) {
     this.moveis = [];
     const grupo = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); this.cena.add(g); this.moveis.push(g); return g; };
@@ -453,11 +481,7 @@ export class Piscina3D {
     // Guarda-sol
     const gs = grupo(-0.1, 0.1, -2.85);
     this._add(cil(0.035, 0.035, 2.1, 10), madeira, gs).position.y = 1.05;
-    const cone = new THREE.ConeGeometry(1.15, 0.5, 10, 1, true).toNonIndexed(); cone.computeVertexNormals();
-    const n = cone.attributes.position.count, cores = new Float32Array(n * 3), a = new THREE.Color('#ff6a3d'), b = new THREE.Color('#ffffff');
-    for (let i = 0; i < n; i++) (((i / 3) | 0) % 2 ? a : b).toArray(cores, i * 3);
-    cone.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    this._add(cone, std({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }), gs).position.y = 2.1;
+    this._add(new THREE.ConeGeometry(1.2, 0.42, 8, 1, true), std({ color: '#f1eee6', side: THREE.DoubleSide, flatShading: true }), gs).position.y = 2.1;
 
     // Espreguiçadeiras
     for (const x of [-1.25, 1.05]) {
@@ -468,15 +492,8 @@ export class Piscina3D {
       for (const [px, pz] of [[-0.25, 0.5], [0.25, 0.5], [-0.25, -0.3], [0.25, -0.3]]) this._add(caixa(0.05, 0.22, 0.05), madeira, g).position.set(px, 0.11, pz);
     }
 
-    // Boia
-    this.boia = grupo(1.9, NIVEL_CHEIO + 0.05, -0.6);
-    for (let i = 0; i < 8; i++) {
-      const t = this._add(new THREE.TorusGeometry(0.36, 0.13, 12, 8, Math.PI / 4), i % 2 ? branco : std({ color: '#ff6a3d', roughness: 0.5 }), this.boia);
-      t.rotation.set(Math.PI / 2, 0, (i * Math.PI) / 4);
-    }
-
     // Plantas
-    const folha = std({ color: '#3f8a3a', side: THREE.DoubleSide }), folha2 = std({ color: '#5a9f3f', flatShading: true });
+    const folha = std({ color: '#5b8056', side: THREE.DoubleSide }), folha2 = std({ color: '#6b8a5c' });
     const palmeira = (x, z, h) => {
       const g = grupo(x, 0.07, z);
       const tronco = this._add(cil(0.07, 0.12, h, 9), std({ color: '#9b7650' }), g); tronco.position.y = h / 2;
@@ -493,7 +510,7 @@ export class Piscina3D {
     palmeira(-5.35, -3.35, 2.5); palmeira(5.2, -3.3, 2.05);
     for (const [x, z, r] of [[-5.4, -1.6, 0.36], [-5.45, -0.7, 0.28], [-5.35, 0.3, 0.34], [-3.7, -3.85, 0.26], [-2.7, -3.85, 0.3], [2.6, -3.85, 0.3], [3.6, -3.85, 0.25]]) {
       const g = grupo(x, 0.07, z);
-      this._add(new THREE.IcosahedronGeometry(r, 1), folha2, g).position.y = r * 0.75;
+      this._add(new THREE.IcosahedronGeometry(r, 4), folha2, g).position.y = r * 0.75;
     }
   }
 
@@ -531,7 +548,8 @@ export class Piscina3D {
       const k = limitar(s.moveis * 1.6 - i * 0.04, 0, 1);
       m.visible = k > 0.01; m.scale.setScalar(Math.max(k, 0.001));
     });
-    this.boia.visible = this.boia.visible && s.agua > 0.95;
+    this.cotas.visible = s.cotas > 0.01; this.matCota.opacity = s.cotas;
+    this.cotas.children.forEach((c) => { if (c.isSprite) c.material.opacity = s.cotas; });
     this.vaza.visible = s.vazamento > 0.01; this.vaza.scale.setScalar(Math.max(s.vazamento, 0.001));
     this.calor.visible = s.aquecer > 0.01; this.calor.scale.setScalar(Math.max(s.aquecer, 0.001));
 
@@ -570,16 +588,19 @@ export class Piscina3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    // Em tela estreita as medidas crescem para continuar legíveis.
+    const k = limitar(600 / w, 1, 1.65);
+    this.cotas.children.forEach((c) => { if (c.isSprite) c.scale.set(1.12 * k, 0.392 * k, 1); });
     this._ligar();
   }
 
   _posicionar() {
     // Afasta o suficiente para o terreno caber na largura e na altura.
     const meia = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const d = Math.max(6.7 / (meia * this.camera.aspect), 4.2 / meia) + 2.2;
+    const d = Math.max(6.7 / (meia * this.camera.aspect), 4.35 / meia) + 2.2;
     const c = Math.cos(this.el);
     this.camera.position.set(Math.sin(this.az) * c * d, Math.sin(this.el) * d - 0.4, Math.cos(this.az) * c * d - 1.1);
-    this.camera.lookAt(0, -0.7, -1.1);
+    this.camera.lookAt(0, -0.85, -1.1);
     this.led.color.copy(this.corLed);
   }
 
@@ -646,9 +667,6 @@ export class Piscina3D {
       this.uni.uTempo.value += dt;
       const t = this.uni.uTempo.value;
       if (!this.tocou) this.azAlvo = this.azBase + Math.sin(t * 0.28) * 0.16;
-      this.boia.position.y = NIVEL_CHEIO + 0.05 + Math.sin(t * 1.3) * 0.025;
-      this.boia.position.x = 1.9 + Math.sin(t * 0.35) * 0.3;
-      this.boia.rotation.set(Math.sin(t) * 0.05, t * 0.15, Math.cos(t * 1.2) * 0.05);
       this.helice.rotation.z += dt * 9;
       const k = (t * 0.8) % 1;
       this.anel.scale.setScalar(0.7 + k * 0.9); this.anel.material.opacity = 1 - k;
