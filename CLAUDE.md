@@ -1,0 +1,25 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Site de uma página da DE+PISCINAS (construção e reforma de piscinas, Marília/SP). HTML, CSS e módulos JS puros: não há build, dependências npm, lint nem testes.
+
+## Rodar e publicar
+
+- Precisa de um servidor HTTP: abrir `index.html` direto pelo disco bloqueia os módulos JS e a maquete 3D não carrega. Ex.: `npx http-server . -c-1`.
+- GitHub Pages publica a raiz da branch `main`: todo push em `main` vai ao ar em https://www.demaispiscinas.com.br. O arquivo `CNAME` mantém o domínio; não apague.
+
+## Arquitetura
+
+- `js/piscina3d.js`: a maquete, toda gerada por código (sem `.glb`), em metros, com o terreno cortado no plano `z = FRENTE`. A classe `Piscina3D` guarda um **estado** de números de 0 a 1 (`escavar`, `concreto`, `agua`, `noite`...). `ETAPAS` e `SERVICOS` são só estados prontos; `irPara()` anima entre eles usando os atrasos de `TEMPO`, e `_aplicar()` é o único lugar que traduz estado em cena. Para um efeito novo: criar a chave em `ESTADO_BASE`, o tempo em `TEMPO` e o efeito em `_aplicar()`.
+- As partes "crescem" por planos de corte (`clippingPlanes`) em coordenadas do mundo, então os grupos da cena não podem ser girados nem movidos; quem gira é a câmera.
+- `js/main.js`: menu, abas, galeria e duas maquetes (topo e serviços). A segunda só é criada perto da tela, e ambas param de desenhar fora dela. As instâncias ficam em `window.__maquetes` para inspeção.
+- O id do serviço (`alvenaria`, `vinil`, `reforma`, `vazamento`, `equipamentos`) liga `data-servico` no HTML, a chave de `SERVICOS` e os seletores `#palco-servicos[data-servico=...]` no CSS.
+- Sem WebGL, a classe `sem-3d` no `<html>` troca as maquetes por `fotos/exemplo-alvenaria.jpg`; não apague esse arquivo mesmo que ele saia da galeria.
+- `fotos/lista.js`: lista de fotos editada à mão por pessoas não técnicas. Mantenha simples e comentada. É script comum (`window.FOTOS`), não módulo.
+- `js/vendor/three.module.min.js`: Three.js r170, hospedado junto do site.
+
+## Conteúdo
+
+- O telefone do WhatsApp aparece em vários links `wa.me` e no JSON-LD do `index.html`; troque todos juntos.
+- Os textos são em primeira pessoa, na voz do Edemilson. As imagens geradas pela maquete precisam da legenda "(ilustração 3D)", para não passarem por obra real.
