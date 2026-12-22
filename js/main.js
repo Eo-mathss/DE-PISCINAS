@@ -78,7 +78,8 @@ iniciar3D().catch((erro) => {
 });
 
 async function iniciar3D() {
-  const { Piscina3D, ETAPAS, SERVICOS, ESTADO_BASE, temWebGL } = await import('./piscina3d.js');
+  // Repassa o ?v= do index.html, para a maquete nunca ficar de uma versão e a página de outra.
+  const { Piscina3D, ETAPAS, SERVICOS, ESTADO_BASE, temWebGL } = await import('./piscina3d.js' + new URL(import.meta.url).search);
   if (!temWebGL()) throw new Error('sem WebGL');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

@@ -17,7 +17,7 @@ const PRONTA = {
 
 export const ETAPAS = [
   { ...ESTADO_BASE, escavar: 1 },
-  { ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 0.6 }, // ferragem ainda à vista no alto
+  { ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 0.65 }, // ferragem ainda à vista no alto
   { ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 1, tubos: 1 },
   { ...ESTADO_BASE, escavar: 1, ferro: 1, concreto: 1, tubos: 1, revestir: 1, deck: 1 },
   PRONTA,
@@ -126,7 +126,10 @@ function perfil(pontos, z0, z1) {
   g.translate(0, 0, z0);
   // Nas laterais, usa profundidade x altura para as camadas de terra ficarem deitadas.
   const { position: p, normal: n, uv } = g.attributes;
-  for (let i = 0; i < uv.count; i++) if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, p.getZ(i), p.getY(i));
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, p.getZ(i), p.getY(i));
+    else if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i), -0.8 + p.getZ(i) * 0.08); // chão: uma camada só
+  }
   return g;
 }
 const ret = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -224,6 +227,9 @@ export class Piscina3D {
     const tampao = (x0, x1, y0) => {
       const m = this._add(perfil(ret(x0, 0, x1, -y0), -1.9, FRENTE), terra);
       m.position.y = y0;
+      // Alinha as camadas de terra do tampão com as do terreno em volta.
+      const { uv, normal } = m.geometry.attributes;
+      for (let i = 0; i < uv.count; i++) if (Math.abs(normal.getY(i)) < 0.5) uv.setY(i, uv.getY(i) + y0);
       return m;
     };
     this.tampoes = [tampao(-2.25, 3.65, -1.55), tampao(-3.65, -2.25, -0.55)];
@@ -233,29 +239,34 @@ export class Piscina3D {
     placa(-6, -3.65, -1.9, FRENTE, 0.07, grama);
     placa(3.65, 6, -1.9, FRENTE, 0.07, grama);
     placa(-6, 6, -4.2, -1.9, 0.07, grama);
-    this.gramaVao = placa(-3.65, 3.65, -1.9, FRENTE, 0.07, grama);
+    this.cGrama = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+    this.gramaVao = placa(-3.65, 3.65, -1.9, FRENTE, 0.07, std({ color: '#7d9668', roughness: 1, clippingPlanes: [this.cGrama], clipShadows: true }));
 
     // Estrutura
     this.cConcreto = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-    const concreto = std({ color: '#b9bdbb', clippingPlanes: [this.cConcreto], clipShadows: true });
+    this.cDerrama = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);  // piso: da esquerda para a direita
+    this.cPrainha = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);  // prainha: do fundo para a frente
+    const concreto = std({ color: '#b9bdbb', clippingPlanes: [this.cConcreto, this.cDerrama], clipShadows: true });
     this.estrutura = new THREE.Group(); this.cena.add(this.estrutura);
     this._add(perfil([...CONTORNO, ...VAO], FUNDO, FRENTE - 0.005), concreto, this.estrutura);
     this._add(perfil(CONTORNO, -1.9, FUNDO), concreto, this.estrutura);
     // O corte deixa a parede oca; estas tampas fecham o topo na altura em que o concreto está.
     // Cada uma: x0, x1, z0, z1 e a faixa de altura em que existe concreto ali.
-    const matTampa = std({ color: '#b9bdbb' });
+    const matTampa = std({ color: '#b9bdbb', clippingPlanes: [this.cDerrama] });
+    const matPrainha = std({ color: '#b9bdbb', clippingPlanes: [this.cPrainha] });
     this.tampas = [
       [-2.25, 3.65, FUNDO, FRENTE, -1.55, PISO], [3.5, 3.65, FUNDO, FRENTE, PISO, 0], [-2.25, -2.1, FUNDO, FRENTE, PISO, -0.55],
       [-3.65, -2.1, FUNDO, FRENTE, -0.55, -0.4], [-3.65, -3.5, FUNDO, FRENTE, -0.4, 0],
       [-2.25, 3.65, -1.9, FUNDO, -1.55, -0.55], [-3.65, 3.65, -1.9, FUNDO, -0.55, 0],
-    ].map(([x0, x1, z0, z1, de, ate]) => {
-      const m = this._add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), matTampa, this.estrutura);
+    ].map(([x0, x1, z0, z1, de, ate], i) => {
+      const m = this._add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), i === 3 ? matPrainha : matTampa, this.estrutura);
       m.castShadow = false; m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2 - 0.005);
       m.userData = { de, ate };
       return m;
     });
 
     this.ferros = new THREE.Group(); this.cena.add(this.ferros);
+    this.cFerro = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
     const barras = [];
     for (let x = -1.95; x <= 3.5; x += 0.3) {
       barras.push([x, -0.7, FUNDO - 0.07, 0, 1.5]);
@@ -269,7 +280,7 @@ export class Piscina3D {
     }
     for (let x = -3.4; x < -2.2; x += 0.3) barras.push([x, -0.47, -0.05, 1, 3.5], [x, -0.24, FUNDO - 0.07, 0, 0.45]);
     for (let y = -1.25; y < 0; y += 0.3) barras.push([3.57, y, -0.05, 1, 3.5]);
-    const inst = new THREE.InstancedMesh(cil(0.016, 0.016, 1, 5), std({ color: '#8a4a2d', roughness: 0.7 }), barras.length);
+    const inst = new THREE.InstancedMesh(cil(0.016, 0.016, 1, 5), std({ color: '#8a4a2d', roughness: 0.7, clippingPlanes: [this.cFerro], clipShadows: true }), barras.length);
     const o = new THREE.Object3D();
     barras.forEach(([x, y, z, eixo, comp], i) => {
       o.position.set(x, y, z);
@@ -304,7 +315,7 @@ export class Piscina3D {
     forrar('antigo', texAntiga(), 1.7, this.cVelho, 0.95);
 
     // Deck e borda
-    this.cDeck = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    this.cDeck = new THREE.Plane(new THREE.Vector3(-1, 0, -0.5), 0);
     const tp = texPedra(); tp.repeat.set(0.8, 0.8);
     const pedra = std({ map: tp, clippingPlanes: [this.cDeck] });
     const borda = std({ color: '#fbfaf6', roughness: 0.6, clippingPlanes: [this.cDeck] });
@@ -542,23 +553,35 @@ export class Piscina3D {
   // ---------- estado ----------
   _aplicar() {
     const s = this.estado;
-    this.tampoes.forEach((t) => { t.scale.y = Math.max(1 - s.escavar, 0.001); t.visible = s.escavar < 0.999; });
-    this.gramaVao.visible = s.escavar < 0.02;
-    this.ferros.visible = s.ferro > 0.01 && s.concreto < 0.99; this.ferros.scale.y = Math.max(s.ferro, 0.001);
-    this.ferros.position.y = PISO * (1 - s.ferro);
+    // Primeiro sai a grama, depois a terra desce.
+    const cava = limitar((s.escavar - 0.25) / 0.75, 0, 1);
+    this.tampoes.forEach((t) => { t.scale.y = Math.max(1 - cava, 0.001); t.visible = cava < 0.999; });
+    const semGrama = limitar(s.escavar / 0.35, 0, 1);
+    this.cGrama.constant = 3.66 - 7.32 * semGrama; this.gramaVao.visible = semGrama < 1;
+    this.ferros.visible = s.ferro > 0.01 && s.concreto < 0.99;
+    this.cFerro.constant = -3.7 + 7.5 * s.ferro;
     this.estrutura.visible = s.concreto > 0.005; 
-    const topo = -1.56 + 1.57 * s.concreto; this.cConcreto.constant = topo;
+    // Até 25% o piso é despejado de um lado ao outro; daí em diante as paredes sobem.
+    const topo = PISO - 0.005 + 1.415 * limitar((s.concreto - 0.25) / 0.75, 0, 1);
+    this.cConcreto.constant = topo;
+    this.cDerrama.constant = -2.3 + 6.1 * limitar(s.concreto / 0.25, 0, 1);
+    if (s.concreto >= 0.25) this.cDerrama.constant = 9;
+    this.cPrainha.constant = -1.9 + 3.7 * limitar((topo + 0.55) / 0.15, 0, 1);
     this.tampas.forEach((t) => { t.position.y = topo; t.visible = topo > t.userData.de && topo <= t.userData.ate; });
 
     const { pastilha, vinil, antigo } = this.revest;
-    const x = -3.6 + 7.2 * (s.antigo > 0.5 ? s.corte : s.revestir);
-    this.cNovo.constant = x; this.cVelho.constant = -x;
+    if (s.antigo > 0.5) {
+      const x = -3.6 + 7.2 * s.corte;
+      this.cNovo.normal.set(-1, 0, 0); this.cNovo.constant = x; this.cVelho.constant = -x;
+    } else { // na obra, o revestimento avança em diagonal para nenhuma parede aparecer de uma vez
+      this.cNovo.normal.set(-1, 0, -0.5); this.cNovo.constant = -4.5 + 9.1 * s.revestir;
+    }
     pastilha.visible = s.vinil < 0.5 && s.revestir > 0.005;
     vinil.visible = s.vinil >= 0.5 && s.revestir > 0.005;
     antigo.visible = s.antigo > 0.5;
     vinil.position.y = 1.5 * (1 - s.descerVinil);
 
-    this.deck.visible = s.deck > 0.005; this.cDeck.constant = -5 + 10 * s.deck;
+    this.deck.visible = s.deck > 0.005; this.cDeck.constant = -6.8 + 12.4 * s.deck;
     this.cTubos.constant = -(5.7 - 5 * s.tubos); this.tubos.visible = s.tubos > 0.005;
     this.casa.visible = s.tubos > 0.02; this.casa.scale.setScalar(Math.max(Math.min(s.tubos * 2, 1), 0.001));
 

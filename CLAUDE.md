@@ -19,6 +19,9 @@ Site de uma página da DE+PISCINAS (construção e reforma de piscinas, Marília
 - `fotos/lista.js`: lista de fotos editada à mão por pessoas não técnicas. Mantenha simples e comentada. É script comum (`window.FOTOS`), não módulo.
 - `js/vendor/three.module.min.js`: Three.js r170, hospedado junto do site.
 
+- O `?v=` em `index.html` (CSS, JS e favicon) evita que o navegador misture versão nova e antiga; aumente os quatro juntos ao mudar esses arquivos. `main.js` repassa o dele ao importar `piscina3d.js`.
+- `marca/`: logo em PNG e SVG. O símbolo "D+" também está embutido no `index.html` e no `favicon.svg`.
+
 ## Conteúdo
 
 - O telefone do WhatsApp aparece em vários links `wa.me` e no JSON-LD do `index.html`; troque todos juntos.
