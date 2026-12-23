@@ -1,4 +1,4 @@
-// Interface da página. A maquete fica em piscina3d.js e as fotos em fotos/lista.js.
+// Interface da página. A maquete fica em piscina3d.js e a lista de fotos em fotos/lista.js, feita pelo robô.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -33,57 +33,110 @@ const olho = new IntersectionObserver((es) => {
 // No formulário ele também some, para não cobrir os botões de medida.
 $$('main .zap, #monte-form').forEach((z) => olho.observe(z));
 
-// ---------- fotos ----------
-const fotos = window.FOTOS || {};
-const galeria = $('#galeria'), ampliar = $('#ampliar');
-const caminho = (nome) => 'fotos/' + encodeURIComponent(nome);
-const conferirGaleria = () => { $('#fotos').hidden = !galeria.children.length; };
-$('#fotos-titulo').textContent = fotos.titulo || 'Fotos';
-for (const f of fotos.obras || []) {
-  const legenda = f.legenda || 'Piscina';
-  const fig = document.createElement('figure'), bt = document.createElement('button'), img = new Image();
-  bt.type = 'button'; bt.setAttribute('aria-label', 'Ampliar foto: ' + legenda);
-  img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 1200; img.height = 900;
-  // Nome digitado errado: some só aquela foto, sem quadro quebrado no site.
-  img.onerror = () => { fig.remove(); conferirGaleria(); };
-  img.src = caminho(f.arquivo);
-  const leg = document.createElement('figcaption');
-  leg.textContent = legenda;
-  bt.append(img); fig.append(bt, leg); galeria.append(fig);
-  bt.addEventListener('click', () => { verFoto(fig); ampliar.showModal(); });
+// ---------- foto ampliada: serve às imagens de exemplo e ao álbum ----------
+const ampliar = $('#ampliar');
+let vendo = [], fotoAtual = 0; // vendo = [{ src, legenda }]
+function verFoto(i) {
+  fotoAtual = (i + vendo.length) % vendo.length;
+  const f = vendo[fotoAtual], img = $('img', ampliar);
+  img.removeAttribute('src'); // não deixa a foto anterior na tela enquanto a nova baixa
+  img.src = f.src; img.alt = f.legenda; $('p', ampliar).textContent = f.legenda;
 }
-conferirGaleria();
-const andar = (d) => galeria.scrollBy({ left: d * (galeria.firstElementChild?.offsetWidth + 16) });
-$('#foto-volta').addEventListener('click', () => andar(-1));
-$('#foto-vai').addEventListener('click', () => andar(1));
-
-let fotoAtual = null;
-function verFoto(fig) {
-  fotoAtual = fig;
-  const legenda = $('figcaption', fig).textContent;
-  $('img', ampliar).src = $('img', fig).src; $('img', ampliar).alt = legenda; $('p', ampliar).textContent = legenda;
-}
-function trocarFoto(d) {
-  const todas = [...galeria.children], i = todas.indexOf(fotoAtual);
-  verFoto(todas[(i + d + todas.length) % todas.length]);
+function abrirFotos(lista, i) {
+  vendo = lista;
+  $$('[data-passo]', ampliar).forEach((b) => { b.hidden = lista.length < 2; });
+  verFoto(i); ampliar.showModal();
 }
 ampliar.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (e.target === ampliar || b?.hasAttribute('data-fechar')) ampliar.close();
-  else if (b) trocarFoto(+b.dataset.passo);
+  else if (b) verFoto(fotoAtual + +b.dataset.passo);
 });
 ampliar.addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (d) { e.preventDefault(); trocarFoto(d); }
+  if (d) { e.preventDefault(); verFoto(fotoAtual + d); }
 });
 
-// Enquanto a foto não existe, fica o quadro com a marca.
-if (fotos.retrato) {
-  const img = new Image();
-  img.alt = 'Edemilson Martins';
-  img.onload = () => $('#retrato').replaceChildren(img);
-  img.src = caminho(fotos.retrato);
+// ---------- imagens de exemplo ----------
+const galeria = $('#galeria');
+const exemplos = $$('figure', galeria).map((f) => ({ src: $('img', f).src, legenda: $('figcaption', f).textContent }));
+$$('button', galeria).forEach((b, i) => b.addEventListener('click', () => abrirFotos(exemplos, i)));
+const andar = (d) => galeria.scrollBy({ left: d * (galeria.firstElementChild.offsetWidth + 16) });
+$('#foto-volta').addEventListener('click', () => andar(-1));
+$('#foto-vai').addEventListener('click', () => andar(1));
+
+// ---------- álbum: a lista é gerada sozinha a partir da pasta fotos/ ----------
+const album = $('#album-fotos'), maisFotos = $('#mais-fotos'), novidade = $('#novidade');
+const POR_VEZ = 9;
+const caminho = (nome) => 'fotos/' + encodeURIComponent(nome);
+const dataBr = (d) => d.split('-').reverse().join('/');
+let fotos = [], mostradas = 0;
+
+function maisDoAlbum() {
+  for (const f of fotos.slice(mostradas, mostradas += POR_VEZ)) {
+    const fig = document.createElement('figure'), bt = document.createElement('button'), img = new Image();
+    const leg = document.createElement('figcaption'), dia = document.createElement('small');
+    bt.type = 'button'; bt.setAttribute('aria-label', 'Ampliar foto: ' + f.legenda);
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = f.largura; img.height = f.altura;
+    // Foto apagada há instantes, antes de o robô refazer a lista: some só ela.
+    f.figura = fig;
+    img.onerror = () => tirarFoto(f);
+    img.src = f.src;
+    if (f.titulo) leg.append(f.titulo);
+    dia.textContent = dataBr(f.data); leg.append(dia);
+    bt.append(img); fig.append(bt, leg); album.append(fig);
+    bt.addEventListener('click', () => abrirFotos(fotos, fotos.indexOf(f)));
+  }
+  maisFotos.hidden = mostradas >= fotos.length;
 }
+function tirarFoto(f) {
+  const i = fotos.indexOf(f);
+  if (i < 0) return;
+  f.figura?.remove();
+  fotos.splice(i, 1);
+  if (i < mostradas) mostradas--;
+  mostrarAlbum();
+}
+function mostrarAlbum() {
+  $$('[data-album]').forEach((e) => { e.hidden = !fotos.length; });
+  maisFotos.hidden = mostradas >= fotos.length;
+  novidade.hidden = !fotos.length;
+  $('.abertura').classList.toggle('com-novidade', fotos.length > 0);
+  if (!fotos.length) return;
+  // A foto mais recente é a novidade da abertura.
+  const nova = fotos[0], img = $('img', novidade);
+  img.onerror = () => tirarFoto(nova);
+  if (img.getAttribute('src') !== nova.src) img.src = nova.src;
+  $('#novidade-legenda').textContent = nova.titulo || 'Foto de ' + dataBr(nova.data);
+}
+maisFotos.addEventListener('click', () => {
+  const primeira = album.children.length;
+  maisDoAlbum();
+  // O botão pode sumir; o foco do teclado segue para a primeira foto nova.
+  $('button', album.children[primeira] || album)?.focus({ preventScroll: true });
+});
+
+// O endereço muda a cada minuto, para foto nova aparecer logo e não ficar presa no cache.
+const lista = document.createElement('script');
+lista.src = 'fotos/lista.js?t=' + Math.floor(Date.now() / 60000);
+lista.onload = () => {
+  const { retrato, album: itens = [] } = window.FOTOS || {};
+  fotos = itens.map((f) => ({
+    ...f, titulo: f.legenda, src: caminho(f.arquivo),
+    legenda: [f.legenda, dataBr(f.data)].filter(Boolean).join(' · '),
+  }));
+  mostrarAlbum(); maisDoAlbum();
+  // Quem chegou por um link direto para o álbum: ele estava escondido quando a página abriu.
+  if (fotos.length && location.hash === '#album') $('#album').scrollIntoView();
+  // Enquanto não há retrato, fica o quadro com a marca.
+  if (retrato) {
+    const img = new Image();
+    img.alt = 'Edemilson Martins';
+    img.onload = () => $('#retrato').replaceChildren(img);
+    img.src = caminho(retrato);
+  }
+};
+document.head.append(lista);
 
 // ---------- abas de serviço ----------
 const abas = $$('[role=tab]'), palco = $('#palco-servicos');

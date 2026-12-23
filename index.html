@@ -7,22 +7,22 @@
   <meta name="description" content="Construção de piscinas de alvenaria e vinil, reformas, caça vazamento, aquecimento e iluminação em Marília e região. Orçamento sem compromisso pelo WhatsApp.">
   <link rel="canonical" href="https://www.demaispiscinas.com.br/">
   <meta name="theme-color" content="#06303c">
-  <link rel="icon" href="favicon.svg?v=6" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=7" type="image/svg+xml">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:url" content="https://www.demaispiscinas.com.br/">
   <meta property="og:title" content="DE+PISCINAS | Construção e reforma de piscinas">
   <meta property="og:description" content="Alvenaria, vinil, reformas e caça vazamento em Marília e região. Orçamento sem compromisso.">
-  <meta property="og:image" content="https://www.demaispiscinas.com.br/fotos/compartilhar.jpg">
+  <meta property="og:image" content="https://www.demaispiscinas.com.br/img/compartilhar.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
-  <link rel="modulepreload" href="js/piscina3d.js?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="modulepreload" href="js/piscina3d.js?v=7">
   <link rel="modulepreload" href="js/vendor/three.module.min.js">
 
   <script type="application/ld+json">
@@ -31,7 +31,7 @@
     "@type": "HomeAndConstructionBusiness",
     "name": "DE+PISCINAS",
     "url": "https://www.demaispiscinas.com.br/",
-    "image": "https://www.demaispiscinas.com.br/fotos/compartilhar.jpg",
+    "image": "https://www.demaispiscinas.com.br/img/compartilhar.jpg",
     "telephone": "+55 14 99694-5087",
     "founder": { "@type": "Person", "name": "Edemilson Martins" },
     "foundingDate": "2010",
@@ -57,6 +57,7 @@
       <a href="#servicos">Serviços</a>
       <a href="#monte">Monte a sua</a>
       <a href="#especialista">Quem faz</a>
+      <a href="#album" data-album hidden>Fotos</a>
       <a href="#duvidas">Dúvidas</a>
       <a href="#contato">Contato</a>
       <button type="button" id="btn-letra" aria-pressed="false" title="Aumentar a letra do site">A+<span> Letra maior</span></button>
@@ -71,6 +72,7 @@
         <p>Construção do zero, reforma e instalação de equipamentos em Marília e região, com o Edemilson na obra do começo ao fim.</p>
         <a class="zap grande" target="_blank" rel="noopener" href="https://wa.me/5514996945087?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20gostaria%20de%20fazer%20um%20or%C3%A7amento."><svg aria-hidden="true"><use href="#i-zap"/></svg>Pedir orçamento no WhatsApp</a>
         <a class="link-monte" href="#monte">Ou monte a sua piscina aqui</a>
+        <a class="novidade" id="novidade" href="#album" hidden><img alt="" width="84" height="84"><span><strong>Novidades</strong><span id="novidade-legenda"></span><small>Ver álbum de fotos</small></span></a>
       </div>
       <div class="obra">
         <div class="palco" id="palco-topo" role="img" aria-label="Maquete 3D de uma piscina em corte, mostrando terreno, estrutura, tubulação e água"></div>
@@ -212,12 +214,17 @@
       </table>
     </section>
 
-    <section class="fotos" id="fotos" hidden>
+    <section class="fotos" id="exemplos">
       <div class="fotos-topo">
-        <h2 id="fotos-titulo"></h2>
-        <div class="setas"><button type="button" id="foto-volta" aria-label="Fotos anteriores">←</button><button type="button" id="foto-vai" aria-label="Próximas fotos">→</button></div>
+        <h2 id="exemplos-titulo">Veja como fica</h2>
+        <div class="setas"><button type="button" id="foto-volta" aria-label="Imagens anteriores">←</button><button type="button" id="foto-vai" aria-label="Próximas imagens">→</button></div>
       </div>
-      <div id="galeria" role="region" aria-labelledby="fotos-titulo" tabindex="0"></div>
+      <div id="galeria" role="region" aria-labelledby="exemplos-titulo" tabindex="0">
+        <figure><button type="button" aria-label="Ampliar imagem: Piscina de alvenaria com prainha"><img src="img/exemplo-alvenaria.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Piscina de alvenaria com prainha</figcaption></figure>
+        <figure><button type="button" aria-label="Ampliar imagem: Piscina de vinil estampado"><img src="img/exemplo-vinil.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Piscina de vinil estampado</figcaption></figure>
+        <figure><button type="button" aria-label="Ampliar imagem: Iluminação em LED e aquecimento"><img src="img/exemplo-noite.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Iluminação em LED e aquecimento</figcaption></figure>
+        <figure><button type="button" aria-label="Ampliar imagem: Reforma: do azulejo antigo para o vinil"><img src="img/exemplo-reforma.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Reforma: do azulejo antigo para o vinil</figcaption></figure>
+      </div>
     </section>
 
     <section class="especialista" id="especialista">
@@ -231,6 +238,14 @@
         </div>
         <a class="ligar" href="tel:+5514996945087">Ligar para o Edemilson: (14) 99694-5087</a>
       </div>
+    </section>
+
+    <!-- As fotos vêm de fotos/lista.js, que o robô refaz quando alguém põe foto na pasta fotos/. -->
+    <section class="album" id="album" data-album hidden>
+      <h2>Álbum de fotos</h2>
+      <p>Nossos serviços e novidades. Toque na foto para ver maior.</p>
+      <div id="album-fotos"></div>
+      <button type="button" id="mais-fotos" hidden>Ver mais fotos</button>
     </section>
 
     <section class="duvidas" id="duvidas">
@@ -289,8 +304,7 @@
     <div><button type="button" data-passo="-1">Anterior</button><button type="button" data-fechar>Fechar</button><button type="button" data-passo="1">Próxima</button></div>
   </dialog>
 
-  <script src="fotos/lista.js?v=6"></script>
-  <script type="module" src="js/monte.js?v=6"></script>
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/monte.js?v=7"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>
