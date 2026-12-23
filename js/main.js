@@ -61,19 +61,27 @@ ampliar.addEventListener('keydown', (e) => {
 const galeria = $('#galeria');
 const exemplos = $$('figure', galeria).map((f) => ({ src: $('img', f).src, legenda: $('figcaption', f).textContent }));
 $$('button', galeria).forEach((b, i) => b.addEventListener('click', () => abrirFotos(exemplos, i)));
-const andar = (d) => galeria.scrollBy({ left: d * (galeria.firstElementChild.offsetWidth + 16) });
-$('#foto-volta').addEventListener('click', () => andar(-1));
-$('#foto-vai').addEventListener('click', () => andar(1));
+
+// ---------- setas das tiras que deslizam para o lado ----------
+$$('.fotos').forEach((secao) => {
+  const tira = $('.tira', secao), setas = $('.setas', secao);
+  $$('button', setas).forEach((b) => b.addEventListener('click', () => {
+    tira.scrollBy({ left: b.dataset.andar * (tira.firstElementChild.offsetWidth + 16) });
+  }));
+  // Se tudo cabe na tela, as setas não fariam nada.
+  const conferir = () => { setas.hidden = tira.scrollWidth <= tira.clientWidth + 1; };
+  new ResizeObserver(conferir).observe(tira);
+  new MutationObserver(conferir).observe(tira, { childList: true });
+});
 
 // ---------- álbum: a lista é gerada sozinha a partir da pasta fotos/ ----------
-const album = $('#album-fotos'), maisFotos = $('#mais-fotos'), novidade = $('#novidade');
-const POR_VEZ = 9;
+const album = $('#album-fotos'), novidade = $('#novidade');
 const caminho = (nome) => 'fotos/' + encodeURIComponent(nome);
 const dataBr = (d) => d.split('-').reverse().join('/');
-let fotos = [], mostradas = 0;
+let fotos = [];
 
-function maisDoAlbum() {
-  for (const f of fotos.slice(mostradas, mostradas += POR_VEZ)) {
+function montarAlbum() {
+  for (const f of fotos) {
     const fig = document.createElement('figure'), bt = document.createElement('button'), img = new Image();
     const leg = document.createElement('figcaption'), dia = document.createElement('small');
     bt.type = 'button'; bt.setAttribute('aria-label', 'Ampliar foto: ' + f.legenda);
@@ -87,19 +95,16 @@ function maisDoAlbum() {
     bt.append(img); fig.append(bt, leg); album.append(fig);
     bt.addEventListener('click', () => abrirFotos(fotos, fotos.indexOf(f)));
   }
-  maisFotos.hidden = mostradas >= fotos.length;
 }
 function tirarFoto(f) {
   const i = fotos.indexOf(f);
   if (i < 0) return;
   f.figura?.remove();
   fotos.splice(i, 1);
-  if (i < mostradas) mostradas--;
   mostrarAlbum();
 }
 function mostrarAlbum() {
   $$('[data-album]').forEach((e) => { e.hidden = !fotos.length; });
-  maisFotos.hidden = mostradas >= fotos.length;
   novidade.hidden = !fotos.length;
   $('.abertura').classList.toggle('com-novidade', fotos.length > 0);
   if (!fotos.length) return;
@@ -109,13 +114,6 @@ function mostrarAlbum() {
   if (img.getAttribute('src') !== nova.src) img.src = nova.src;
   $('#novidade-legenda').textContent = nova.titulo || 'Foto de ' + dataBr(nova.data);
 }
-maisFotos.addEventListener('click', () => {
-  const primeira = album.children.length;
-  maisDoAlbum();
-  // O botão pode sumir; o foco do teclado segue para a primeira foto nova.
-  $('button', album.children[primeira] || album)?.focus({ preventScroll: true });
-});
-
 // O endereço muda a cada minuto, para foto nova aparecer logo e não ficar presa no cache.
 const lista = document.createElement('script');
 lista.src = 'fotos/lista.js?t=' + Math.floor(Date.now() / 60000);
@@ -125,7 +123,7 @@ lista.onload = () => {
     ...f, titulo: f.legenda, src: caminho(f.arquivo),
     legenda: [f.legenda, dataBr(f.data)].filter(Boolean).join(' · '),
   }));
-  mostrarAlbum(); maisDoAlbum();
+  mostrarAlbum(); montarAlbum();
   // Quem chegou por um link direto para o álbum: ele estava escondido quando a página abriu.
   if (fotos.length && location.hash === '#album') $('#album').scrollIntoView();
   // Enquanto não há retrato, fica o quadro com a marca.

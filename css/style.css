@@ -186,7 +186,7 @@ legend { padding: 0; margin-bottom: .8rem; font-weight: 750; font-size: 1.2rem; 
 .setas { display: flex; gap: .6rem; }
 .setas button { background: var(--tinta); }
 .setas button:hover { background: var(--agua-funda); }
-#galeria button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 16px; }
+.tira button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 16px; }
 #ampliar { width: min(1100px, 94vw); max-height: 94dvh; padding: 0; border: 0; border-radius: 18px; background: var(--tinta); color: #fff; overflow: auto; }
 #ampliar::backdrop { background: rgb(3 20 26 / .86); }
 #ampliar img { width: 100%; min-height: 40dvh; max-height: 74dvh; object-fit: contain; background: #04222b; }
@@ -194,22 +194,18 @@ legend { padding: 0; margin-bottom: .8rem; font-weight: 750; font-size: 1.2rem; 
 #ampliar div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; padding: 1rem 1.2rem 1.2rem; }
 #ampliar button { min-height: 48px; padding: .5rem 1.2rem; border-radius: 24px; border: 2px solid #7fb0be; background: none; font-weight: 700; cursor: pointer; }
 #ampliar button:hover { background: #fff; color: var(--tinta); }
-#galeria { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2rem var(--margem) 1.2rem; scroll-padding: var(--margem); }
-#galeria figure { flex: 0 0 min(82vw, 560px); scroll-snap-align: start; }
-#galeria img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--raso); }
-#galeria figcaption { padding-top: .7rem; color: var(--tinta-2); font-size: .98rem; }
+.tira { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2rem var(--margem) 1.2rem; scroll-padding: var(--margem); }
+.tira figure { flex: 0 0 min(82vw, 560px); scroll-snap-align: start; }
+.tira img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--raso); }
+.tira figcaption { padding-top: .7rem; color: var(--tinta-2); font-size: .98rem; }
 
 /* ---------- álbum ---------- */
-.album { padding: var(--secao) var(--margem) 0; }
-.album > p { margin-top: 1rem; font-size: 1.15rem; }
-#album-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.8rem 1.2rem; margin-top: 2rem; }
-#album-fotos figure { min-width: 0; }
-#album-fotos button { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: zoom-in; }
-#album-fotos img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--raso); }
-#album-fotos figcaption { padding-top: .7rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.album { padding: var(--secao) 0 0; }
+.album > p { margin-top: 1rem; padding: 0 var(--margem); font-size: 1.15rem; }
+#album-fotos { padding-bottom: .5rem; }
+#album-fotos figure { flex-basis: min(82vw, 440px); }
+#album-fotos figcaption { color: var(--tinta); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 #album-fotos small { display: block; margin-top: .15rem; color: var(--tinta-2); font-size: .95rem; font-weight: 400; }
-#mais-fotos { display: block; min-height: 52px; margin: 2rem auto 0; padding: .7rem 1.8rem; border: 2px solid var(--tinta); border-radius: 26px; background: none; font-weight: 700; cursor: pointer; }
-#mais-fotos:hover { background: var(--tinta); color: #fff; }
 
 /* ---------- como funciona e dúvidas ---------- */
 .duvidas { padding: var(--secao) var(--margem) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(3rem, 7vw, 7rem); align-items: start; }

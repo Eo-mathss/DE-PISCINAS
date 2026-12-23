@@ -7,7 +7,7 @@
   <meta name="description" content="Construção de piscinas de alvenaria e vinil, reformas, caça vazamento, aquecimento e iluminação em Marília e região. Orçamento sem compromisso pelo WhatsApp.">
   <link rel="canonical" href="https://www.demaispiscinas.com.br/">
   <meta name="theme-color" content="#06303c">
-  <link rel="icon" href="favicon.svg?v=7" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=8" type="image/svg+xml">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
@@ -21,8 +21,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="modulepreload" href="js/piscina3d.js?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="modulepreload" href="js/piscina3d.js?v=8">
   <link rel="modulepreload" href="js/vendor/three.module.min.js">
 
   <script type="application/ld+json">
@@ -217,9 +217,9 @@
     <section class="fotos" id="exemplos">
       <div class="fotos-topo">
         <h2 id="exemplos-titulo">Veja como fica</h2>
-        <div class="setas"><button type="button" id="foto-volta" aria-label="Imagens anteriores">←</button><button type="button" id="foto-vai" aria-label="Próximas imagens">→</button></div>
+        <div class="setas"><button type="button" data-andar="-1" aria-label="Imagens anteriores">←</button><button type="button" data-andar="1" aria-label="Próximas imagens">→</button></div>
       </div>
-      <div id="galeria" role="region" aria-labelledby="exemplos-titulo" tabindex="0">
+      <div class="tira" id="galeria" role="region" aria-labelledby="exemplos-titulo" tabindex="0">
         <figure><button type="button" aria-label="Ampliar imagem: Piscina de alvenaria com prainha"><img src="img/exemplo-alvenaria.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Piscina de alvenaria com prainha</figcaption></figure>
         <figure><button type="button" aria-label="Ampliar imagem: Piscina de vinil estampado"><img src="img/exemplo-vinil.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Piscina de vinil estampado</figcaption></figure>
         <figure><button type="button" aria-label="Ampliar imagem: Iluminação em LED e aquecimento"><img src="img/exemplo-noite.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"></button><figcaption>Iluminação em LED e aquecimento</figcaption></figure>
@@ -241,11 +241,13 @@
     </section>
 
     <!-- As fotos vêm de fotos/lista.js, que o robô refaz quando alguém põe foto na pasta fotos/. -->
-    <section class="album" id="album" data-album hidden>
-      <h2>Álbum de fotos</h2>
+    <section class="fotos album" id="album" data-album hidden>
+      <div class="fotos-topo">
+        <h2 id="album-titulo">Álbum de fotos</h2>
+        <div class="setas"><button type="button" data-andar="-1" aria-label="Fotos anteriores">←</button><button type="button" data-andar="1" aria-label="Próximas fotos">→</button></div>
+      </div>
       <p>Nossos serviços e novidades. Toque na foto para ver maior.</p>
-      <div id="album-fotos"></div>
-      <button type="button" id="mais-fotos" hidden>Ver mais fotos</button>
+      <div class="tira" id="album-fotos" role="region" aria-labelledby="album-titulo" tabindex="0"></div>
     </section>
 
     <section class="duvidas" id="duvidas">
@@ -304,7 +306,7 @@
     <div><button type="button" data-passo="-1">Anterior</button><button type="button" data-fechar>Fechar</button><button type="button" data-passo="1">Próxima</button></div>
   </dialog>
 
-  <script type="module" src="js/monte.js?v=7"></script>
-  <script type="module" src="js/main.js?v=7"></script>
+  <script type="module" src="js/monte.js?v=8"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>
